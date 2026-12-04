@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Studio Graphite Console" commit="ae69a7758dfb0a1e49e24d967aa315b0637e4f22">
+<index version="1" name="Studio Graphite Console" commit="e5607f9b051d8b7ca25abd731fc121f8f2839f60">
   <category name="RPS Transport">
     <reapack name="Studio Graphite Console.theme" type="theme" desc="Studio Graphite Console">
       <metadata>
@@ -178,6 +178,32 @@ Update the shared scripts for the colorways and Folder Annex appearance.]]></cha
         <source type="script" file="lib/folder_appearance.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/ae69a7758dfb0a1e49e24d967aa315b0637e4f22/RPS%20Transport/lib/folder_appearance.lua</source>
         <source type="script" file="lib/theme_files.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/ae69a7758dfb0a1e49e24d967aa315b0637e4f22/RPS%20Transport/lib/theme_files.lua</source>
         <source type="script" file="lib/gridbox_placement.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/ae69a7758dfb0a1e49e24d967aa315b0637e4f22/RPS%20Transport/lib/gridbox_placement.lua</source>
+      </version>
+      <version name="1.2.1" time="2026-12-04T16:32:48Z">
+        <changelog><![CDATA[Fix gridline brightness, meter appearance, and transport binding edits by storing rtconfig.txt uncompressed in all six theme archives.]]></changelog>
+        <source type="theme" file="Studio Graphite Console.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console.ReaperThemeZip</source>
+        <source type="theme" file="Studio Graphite Console - Amethyst.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console%20-%20Amethyst.ReaperThemeZip</source>
+        <source type="theme" file="Studio Graphite Console - Cobalt.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console%20-%20Cobalt.ReaperThemeZip</source>
+        <source type="theme" file="Studio Graphite Console - Ember.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console%20-%20Ember.ReaperThemeZip</source>
+        <source type="theme" file="Studio Graphite Console - Rose Quartz.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console%20-%20Rose%20Quartz.ReaperThemeZip</source>
+        <source type="theme" file="Studio Graphite Console - Volt.ReaperThemeZip">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/Studio%20Graphite%20Console%20-%20Volt.ReaperThemeZip</source>
+        <source main="main" type="script" file="Studio Graphite Console - Open ReaBrowse.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Open%20ReaBrowse.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Open ReaDrumXT.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Open%20ReaDrumXT.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Open ReaRoll.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Open%20ReaRoll.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Open ReaSpect.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Open%20ReaSpect.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Toggle Folder Annex.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Toggle%20Folder%20Annex.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Toggle Mixer.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Toggle%20Mixer.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Toggle TCP Folder Annex.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Toggle%20TCP%20Folder%20Annex.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Transport Buttons.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Transport%20Buttons.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Input Quantize.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Input%20Quantize.lua</source>
+        <source main="main" type="script" file="Studio Graphite Console - Mixer Folder Footer.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20Mixer%20Folder%20Footer.lua</source>
+        <source type="script" file="Studio Graphite Console - TCP Folder Annex Renderer.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/Studio%20Graphite%20Console%20-%20TCP%20Folder%20Annex%20Renderer.lua</source>
+        <source type="script" file="lib/app_launcher.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/app_launcher.lua</source>
+        <source type="script" file="lib/theme_bindings.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/theme_bindings.lua</source>
+        <source type="script" file="lib/theme_appearance.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/theme_appearance.lua</source>
+        <source type="script" file="lib/folder_appearance.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/folder_appearance.lua</source>
+        <source type="script" file="lib/theme_files.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/theme_files.lua</source>
+        <source type="script" file="lib/gridbox_placement.lua">https://github.com/davvolinni-ui/RPS-Theme/raw/e5607f9b051d8b7ca25abd731fc121f8f2839f60/RPS%20Transport/lib/gridbox_placement.lua</source>
       </version>
     </reapack>
   </category>
