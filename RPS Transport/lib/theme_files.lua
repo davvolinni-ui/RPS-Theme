@@ -20,7 +20,7 @@ function M.crc32(data)
   return (~crc) & 0xffffffff
 end
 
-local function storedEntries(data)
+local function storedEntries(data, packagedThemeFile)
   local eocd
   for p = #data - 21, math.max(1, #data - 65557), -1 do
     if data:sub(p, p + 3) == "PK\5\6" and p + 21 + string.unpack("<I2", data, p + 20) == #data then
@@ -47,7 +47,10 @@ local function storedEntries(data)
   assert(p == eocd, "Invalid theme ZIP directory.")
 
   local function archiveName(name)
-    return name == themeFile and name or images .. name
+    if name == themeFile then
+      return named[packagedThemeFile] and packagedThemeFile or themeFile
+    end
+    return images .. name
   end
 
   local function get(name)
@@ -117,10 +120,11 @@ local function open(path)
   end
   assert(data, "Cannot read the active theme: " .. path)
   if path:lower():match("%.reaperthemezip$") then
-    local get, rebuild, exists = storedEntries(data)
+    local packagedThemeFile = path:match("[^/\\]+$"):sub(1, -4)
+    local get, rebuild, exists = storedEntries(data, packagedThemeFile)
     return path, get, function(changed)
       local replacement = rebuild(changed)
-      local verify = storedEntries(replacement)
+      local verify = storedEntries(replacement, packagedThemeFile)
       for name, contents in pairs(changed) do
         assert(verify(name) == contents, "Updated theme failed verification: " .. name)
       end

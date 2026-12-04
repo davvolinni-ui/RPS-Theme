@@ -5,20 +5,30 @@ local tcp = mode == "tcp"
 local title = tcp and "Studio Graphite Console - TCP Folder Annex" or "Studio Graphite Console - Mixer Folder Footer"
 local parameterName = tcp and "tcpFolderAnnex" or "mcpFolderFooter"
 local themeName = "studio graphite console"
-local foot, step, recess = 4, 8, 4
-local sharedEndInset = 2
+local foot, recess = 4, 4
+local mixerContentMin = 240 -- Leave the compact mixer's full native strip height available.
+local folderLineGap = 3
+local sharedCornerStretch = 2
 
 if not ((tcp or r.BR_Win32_GetMixerHwnd) and r.JS_Composite and r.JS_LICE_CreateBitmap and r.JS_Window_InvalidateRect) then
   r.MB("This footer uses the SWS and js_ReaScriptAPI extensions.", title, 0)
   return
 end
 
-local function activeTheme()
+local scriptPath = debug.getinfo(1, "S").source:sub(2)
+local scriptFolder = scriptPath:match("^(.*[/\\])") or ""
+local loadAppearance = loadfile(scriptFolder .. "lib/folder_appearance.lua")
+  or loadfile(scriptFolder .. "RPS Transport/lib/folder_appearance.lua")
+local folderAppearance = loadAppearance and loadAppearance()
+
+local function activeTheme(path)
   -- REAPER can report the inner theme filename when restoring a packaged theme.
-  local filename = (r.GetLastColorThemeFile() or ""):match("[^/\\]+$")
+  local filename = (path or ""):match("[^/\\]+$")
   if not filename then return false end
-  filename = filename:lower()
-  return filename == themeName .. ".reapertheme" or filename == themeName .. ".reaperthemezip"
+  local lower = filename:lower()
+  local name = lower:match("^(.*)%.reaperthemezip$") or lower:match("^(.*)%.reapertheme$")
+  return name == themeName or name == themeName .. " - amethyst" or name == themeName .. " - ember"
+    or name == themeName .. " - volt" or name == themeName .. " - rose quartz" or name == themeName .. " - cobalt"
 end
 
 local parameterIndex
@@ -103,6 +113,7 @@ local function setFooter(size)
   local index, old = getParameter()
   if not index then return false end
   if old ~= size then
+    if not tcp and old > size and (frontFrame or next(childRows)) then clear() end
     r.ThemeLayout_SetParameter(index, size, false)
     r.ThemeLayout_RefreshAll()
     return false
@@ -130,10 +141,7 @@ end
 -- The fill is lighter than the surrounding annex, so use it as the contrast reference.
 local minimumLuminance = 2.5 * (luminance(43, 44, 46) + 0.05) - 0.05
 
-local function trackColor(track)
-  local nativeColor = r.GetTrackColor(track)
-  if nativeColor == 0 then return pixel(101, 110, 114) end
-  local red, green, blue = r.ColorFromNative(nativeColor)
+local function readableColor(red, green, blue)
   if luminance(red, green, blue) >= minimumLuminance then return pixel(red, green, blue) end
 
   local low, high = 0, 256
@@ -153,15 +161,50 @@ local function trackColor(track)
     blue + ((255 - blue) * high + 128) // 256)
 end
 
+local function trackColor(track)
+  local nativeColor = r.GetTrackColor(track)
+  if nativeColor == 0 then return pixel(101, 110, 114) end
+  return readableColor(r.ColorFromNative(nativeColor))
+end
+
+local function accentFolderColors(accent, levels, maxDepth)
+  local red, green, blue = (accent >> 16) & 255, (accent >> 8) & 255, accent & 255
+  -- Reach ReaSpect's 40% endpoint across at least two steps from the selected color.
+  local intervals = math.max(2, maxDepth - 1)
+  local shades, colors = {}, {}
+  for depth = 1, maxDepth do
+    local tint = 0.40 * (depth - 1) / intervals
+    shades[depth] = pixel(
+      math.floor(red + (255 - red) * tint + 0.5),
+      math.floor(green + (255 - green) * tint + 0.5),
+      math.floor(blue + (255 - blue) * tint + 0.5))
+  end
+  for track, depth in pairs(levels) do colors[track] = shades[depth] end
+  return colors
+end
+
 local function tcpTrackY(track, screenTop, flippedY)
   if flippedY then return r.GetMediaTrackInfo_Value(track, "I_TCPY") end
   return r.GetMediaTrackInfo_Value(track, "I_TCPSCREENY") - screenTop
 end
 
-local function collectRows(screenLeft, screenTop, flippedY)
+local function collectRows(screenLeft, screenTop, flippedY, accent)
   local rows, depth, hasVisibleTracks = {}, 0, false
+  local shortestStrip = math.huge
+  local levels = accent and {}
+  local projectDepth, maxDepth = 0, 0
   for index = 0, r.CountTracks(0) - 1 do
     local track = r.GetTrack(0, index)
+    local folderChange
+    if levels then
+      -- Walk the project order so hidden tracks count equally in both annexes.
+      folderChange = r.GetMediaTrackInfo_Value(track, "I_FOLDERDEPTH")
+      projectDepth = math.max(0, projectDepth + folderChange)
+      if folderChange > 0 then
+        levels[track] = projectDepth
+        maxDepth = math.max(maxDepth, projectDepth)
+      end
+    end
     if r.IsTrackVisible(track, not tcp) then
       hasVisibleTracks = true
       local height = r.GetMediaTrackInfo_Value(track, tcp and "I_TCPH" or "I_MCPH")
@@ -176,9 +219,10 @@ local function collectRows(screenLeft, screenTop, flippedY)
           local screenX = r.GetMediaTrackInfo_Value(track, "I_MCPSCREENX")
           x = screenX - screenLeft
           bottom = r.GetMediaTrackInfo_Value(track, "I_MCPY") + height
+          shortestStrip = math.min(shortestStrip, height)
         end
         local ancestors = {}
-        if r.GetMediaTrackInfo_Value(track, "I_FOLDERDEPTH") > 0 then ancestors[1] = track end
+        if (folderChange or r.GetMediaTrackInfo_Value(track, "I_FOLDERDEPTH")) > 0 then ancestors[1] = track end
         local parent = r.GetParentTrack(track)
         while parent do
           -- REAPER can still show compressed child rows under a fully collapsed TCP folder.
@@ -196,25 +240,33 @@ local function collectRows(screenLeft, screenTop, flippedY)
       end
     end
   end
-  return rows, depth, hasVisibleTracks
+  return rows, depth, hasVisibleTracks, shortestStrip, levels and accentFolderColors(accent, levels, maxDepth)
 end
 
-local function fillShape(fill, left, top, right, height, radius, color)
+local function cornerInset(radius, offset, stretch)
+  return math.floor((radius - math.sqrt(radius * radius - (offset + 0.5) ^ 2)) * (stretch or 1) + 0.5)
+end
+
+local function fillShape(fill, left, top, right, height, radius, color, rightRadius)
   local width = right - left
   if width < 1 or height < 1 then return end
   radius = math.min(radius, height, math.floor(width / 2))
+  local rightStretch = rightRadius and sharedCornerStretch or 1
+  rightRadius = math.min(radius, rightRadius or radius)
   if height > radius then
     fill(left, top, width, height - radius, color)
   end
   for offset = 0, radius - 1 do
-    local inset = math.floor(radius - math.sqrt(radius * radius - (offset + 0.5) ^ 2) + 0.5)
-    fill(left + inset, top + height - radius + offset, width - 2 * inset, 1, color)
+    local leftInset = cornerInset(radius, offset)
+    local rightOffset = offset - radius + rightRadius
+    local rightInset = rightRadius == radius and rightStretch == 1 and leftInset
+      or rightOffset >= 0 and math.min(width - leftInset - 1, cornerInset(rightRadius, rightOffset, rightStretch)) or 0
+    fill(left + leftInset, top + height - radius + offset, width - leftInset - rightInset, 1, color)
   end
 end
 
-local function makePlan(rows, viewportWidth, viewportHeight, height, depth, scale, fixedSurfaces)
+local function makePlan(rows, viewportWidth, viewportHeight, height, depth, fixedSurfaces, folderColors)
   local plan = {}
-  local endInset = math.floor(sharedEndInset * scale + 0.5)
   for bottom, tracks in pairs(rows) do
     -- TCP tracks share a synthetic row at key zero. Their viewport culling
     -- happens along the span axis below, before the row is rotated for painting.
@@ -239,12 +291,8 @@ local function makePlan(rows, viewportWidth, viewportHeight, height, depth, scal
         end
         local tierEnds = {}
         for _, span in ipairs(tierSpans) do
-          local sharedEnd = span.right
-          local parentEnd = parentEnds[sharedEnd]
-          if parentEnd then
-            span.right = math.max(span.left + 1, parentEnd - endInset)
-          end
-          tierEnds[sharedEnd] = span.right
+          span.joinsParentEnd = parentEnds[span.right]
+          tierEnds[span.right] = true
           spans[#spans + 1] = span
         end
         parentEnds = tierEnds
@@ -252,7 +300,7 @@ local function makePlan(rows, viewportWidth, viewportHeight, height, depth, scal
       local visible, left, right = {}, viewportWidth, 0
       for _, span in ipairs(spans) do
         if span.right > 0 and span.left < viewportWidth then
-          span.color = trackColor(span.owner)
+          span.color = folderColors and folderColors[span.owner] or trackColor(span.owner)
           visible[#visible + 1] = span
           left = math.min(left, span.left)
           right = math.max(right, span.right)
@@ -271,6 +319,20 @@ local function makePlan(rows, viewportWidth, viewportHeight, height, depth, scal
   return plan
 end
 
+local function tierWeight(tier, scale)
+  return math.floor(math.max(2, foot - (tier - 1) * 4 / 3) * scale + 0.5)
+end
+
+local function tierOffset(tier, scale)
+  local steps = tier - 1
+  -- Keep the background gap constant even when the strokes have different weights.
+  local thin = tierWeight(3, scale)
+  local offset = steps * (thin + math.floor(folderLineGap * scale))
+  if steps > 0 then offset = offset + tierWeight(1, scale) - thin end
+  if steps > 1 then offset = offset + tierWeight(2, scale) - thin end
+  return offset
+end
+
 local function paintRow(frame, row, scale)
   local gap = math.max(1, math.floor(scale + 0.5))
   local top = tcp and 0 or row.top - frame.top
@@ -282,10 +344,25 @@ local function paintRow(frame, row, scale)
     local offset = tcp and frame.top or frame.left
     local x1 = span.left - offset + gap
     local x2 = span.right - offset - gap
-    local h = (tcp and row.width or row.height) - math.floor((span.tier - 1) * step * scale + 0.5)
-    fillShape(fill, x1, top, x2, h, math.floor(6 * scale + 0.5), span.color)
-    fillShape(fill, x1 + gap, top, x2 - gap, h - math.floor(foot * scale + 0.5),
-      math.floor(5 * scale + 0.5), folderFill)
+    local depthOffset = tierOffset(span.tier, scale)
+    local h = (tcp and row.width or row.height) - depthOffset
+    local weight = tierWeight(span.tier, scale)
+    local innerRight = x2 - gap
+    -- The parent's closing stroke supplies the return wherever both folders end together.
+    local joined = span.joinsParentEnd
+    fillShape(fill, x1, top, joined and innerRight or x2, h, math.floor(6 * scale + 0.5),
+      span.color, joined and weight or nil)
+    fillShape(fill, x1 + gap, top, innerRight, h - weight, math.floor(5 * scale + 0.5),
+      folderFill, joined and 0 or nil)
+    if joined then
+      -- Curl into the common return without filling the gap to the next line.
+      local nextOffset = tierOffset(span.tier + 1, scale)
+      local radius = math.min(weight, nextOffset - depthOffset - weight, h - weight, innerRight - x1)
+      for offset = 0, radius - 1 do
+        local inset = math.min(innerRight - x1, cornerInset(radius, offset, sharedCornerStretch))
+        if inset > 0 then fill(innerRight - inset, top + h - weight - radius + offset, inset, 1, span.color) end
+      end
+    end
   end
 end
 
@@ -300,7 +377,7 @@ local function buildFrame(plan, scale)
     bottom = math.max(bottom, row.top + row.height)
     parts[#parts + 1] = table.concat({row.left, row.top, row.width, row.height}, ":")
     for _, span in ipairs(row.spans) do
-      parts[#parts + 1] = table.concat({span.left, span.right, span.tier, span.color}, ":")
+      parts[#parts + 1] = table.concat({span.left, span.right, span.tier, span.color, span.joinsParentEnd and 1 or 0}, ":")
     end
   end
   return {left = left, top = top, width = right - left, height = bottom - top,
@@ -367,7 +444,8 @@ local function repaintChildRow(surface, row, scale, clientHeight)
   local height = math.min(row.top + row.height, clientHeight) - top
   local parts = {scale, row.width, height, row.top - top, row.height}
   for _, span in ipairs(row.spans) do
-    parts[#parts + 1] = table.concat({span.left - row.left, span.right - row.left, span.tier, span.color}, ":")
+    parts[#parts + 1] = table.concat({span.left - row.left, span.right - row.left, span.tier, span.color,
+      span.joinsParentEnd and 1 or 0}, ":")
   end
   local signature = table.concat(parts, ";")
   local needsPaint = signature ~= surface.signature
@@ -445,7 +523,8 @@ local function readViewport(window)
 end
 
 local function draw(now)
-  if not activeTheme() then clear(); resetViewport(); return end
+  local themePath = r.GetLastColorThemeFile()
+  if not activeTheme(themePath) then clear(); resetViewport(); return end
   local mixer = tcp and r.GetMainHwnd() or r.BR_Win32_GetMixerHwnd()
   if not mixer or not r.JS_Window_IsVisible(mixer) then
     clear()
@@ -462,19 +541,32 @@ local function draw(now)
   if not tcp and childWindowsFailed then return end
   local left, top, width, clientHeight, flippedY = readViewport(handle)
   if not width then return end
+  local shrinking = viewportHeight and clientHeight < viewportHeight
   if viewportWidth and (width ~= viewportWidth or clientHeight ~= viewportHeight) then
     resizeUntil = now + 0.18
   end
   viewportWidth, viewportHeight = width, clientHeight
 
-  local rows, depth, hasVisibleTracks = collectRows(left, top, flippedY)
-  if now < resizeUntil and hasVisibleTracks and not next(rows) then return end
+  local accent = folderAppearance and folderAppearance.activeAccent(r, themePath)
+  local rows, depth, hasVisibleTracks, shortestStrip, folderColors = collectRows(left, top, flippedY, accent)
+  if now < resizeUntil and hasVisibleTracks and not next(rows) and (tcp or not shrinking) then return end
   local _, dpi = r.ThemeLayout_GetLayout(tcp and "tcp" or "mcp", -3)
   local dpiScale = (tonumber(dpi) or 256) / 256
   local scale = dpiScale > 1.74 and 2 or dpiScale > 1.34 and 1.5 or 1
-  local logicalHeight = depth > 0 and math.min(tcp and math.max(0, width / scale - 24) or 128,
-    foot + recess + (depth - 1) * step) or 0
-  local height = math.floor(logicalHeight * scale + 0.5)
+  -- Reserve only complete tiers, with enough room left for the track controls.
+  local available = tcp and width - 24 * scale
+    or math.min(128 * scale, math.min(clientHeight, shortestStrip) - mixerContentMin * scale)
+  local firstTier = math.floor((foot + recess) * scale + 0.5)
+  local fitted = 0
+  while fitted < depth do
+    local tier = (fitted + depth + 1) // 2
+    if firstTier + tierOffset(tier, scale) <= available then
+      fitted = tier
+    else
+      depth = tier - 1
+    end
+  end
+  local height = depth > 0 and firstTier + tierOffset(depth, scale) or 0
   if not setFooter(height) then return end
 
   local plan = {}
@@ -487,13 +579,13 @@ local function draw(now)
           + r.GetMediaTrackInfo_Value(master, "I_WNDH"))
       end
       if gutterTop < clientHeight then
-        local vertical = makePlan(rows, clientHeight, 1, height, depth, scale)[1]
+        local vertical = makePlan(rows, clientHeight, 1, height, depth, false, folderColors)[1]
         plan[1] = {left = 0, top = gutterTop, width = height, height = clientHeight - gutterTop,
           spans = vertical and vertical.spans or {}}
       end
     else
-      plan = makePlan(rows, width, viewportHeight, height, depth, scale,
-        canUseChildWindows and not childWindowsFailed)
+      plan = makePlan(rows, width, viewportHeight, height, depth,
+        canUseChildWindows and not childWindowsFailed, folderColors)
     end
   end
   if canUseChildWindows and not childWindowsFailed then
@@ -505,7 +597,7 @@ local function draw(now)
   repaintComposite(plan, scale)
 end
 
-if not activeTheme() then
+if not activeTheme(r.GetLastColorThemeFile()) then
   r.MB("Select Studio Graphite Console in Options > Themes before starting this annex.", title, 0)
   return
 elseif not getParameter() then
@@ -530,7 +622,7 @@ publishToggle(1)
 r.atexit(function()
   publishToggle(0)
   clear()
-  if activeTheme() then setFooter(0) end
+  if activeTheme(r.GetLastColorThemeFile()) then setFooter(0) end
 end)
 local nextUpdate = 0
 local function run()

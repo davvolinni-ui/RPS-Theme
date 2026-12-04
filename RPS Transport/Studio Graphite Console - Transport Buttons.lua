@@ -35,8 +35,10 @@ local optionalButtons = {quantizeButton, table.unpack(dockerButtons)}
 local function usingTheme()
   local filename = (r.GetLastColorThemeFile() or ""):match("[^/\\]+$")
   if not filename then return false end
-  filename = filename:lower()
-  return filename == themeName .. ".reapertheme" or filename == themeName .. ".reaperthemezip"
+  local lower = filename:lower()
+  local name = lower:match("^(.*)%.reaperthemezip$") or lower:match("^(.*)%.reapertheme$")
+  return name == themeName or name == themeName .. " - amethyst" or name == themeName .. " - ember"
+    or name == themeName .. " - volt" or name == themeName .. " - rose quartz" or name == themeName .. " - cobalt"
 end
 
 local function parameters()
@@ -344,6 +346,7 @@ local function openSettings()
   local ctx = I.CreateContext(title)
   local bindings = assert(loadfile(scriptFolder .. "lib/theme_bindings.lua"))()
   local appearance = assert(loadfile(scriptFolder .. "lib/theme_appearance.lua"))()
+  local folderAppearance = assert(loadfile(scriptFolder .. "lib/folder_appearance.lua"))()
   local configurable = {}
   for _, button in ipairs(buttons) do
     if button.key ~= "TcpAnnex" or indices.rpsTransTcpAnnex then configurable[#configurable + 1] = button end
@@ -465,21 +468,57 @@ local function openSettings()
   end
 
   local appearanceLoaded, appearanceError, appearanceNote
-  local grid, meter, interlaced
+  local grid, meter, interlaced, defaultMeter
   local savedGrid, savedMeter, savedInterlaced
+  local folderMode, folderSource, customAccent = folderAppearance.read(r, r.GetLastColorThemeFile())
+  local savedFolderMode, savedFolderSource, savedCustomAccent = folderMode, folderSource, customAccent
+  local accentLabels = {}
+  for index, source in ipairs(folderAppearance.sources) do accentLabels[index] = source.label end
+  local accentItems = table.concat(accentLabels, "\0") .. "\0"
+
+  local function drawFolderAppearance()
+    I.Separator(ctx)
+    I.Text(ctx, "Folder Annex")
+    I.SetNextItemWidth(ctx, 175)
+    local _, mode = I.Combo(ctx, "Folder line colors", folderMode, "Track colors\0Accent by depth\0")
+    folderMode = mode
+    if folderMode == 1 then
+      I.SetNextItemWidth(ctx, 175)
+      local _, source = I.Combo(ctx, "Accent", folderSource - 1, accentItems)
+      folderSource = source + 1
+      if folderAppearance.sources[folderSource].id == "custom" then
+        I.SetNextItemWidth(ctx, 175)
+        local _, color = I.ColorEdit3(ctx, "Custom accent", customAccent,
+          I.ColorEditFlags_DisplayHex | I.ColorEditFlags_NoOptions)
+        customAccent = color
+      end
+    end
+
+    local changed = folderMode ~= savedFolderMode or folderSource ~= savedFolderSource or customAccent ~= savedCustomAccent
+    I.BeginDisabled(ctx, not changed)
+    if I.Button(ctx, "Apply folder colors") then
+      folderAppearance.write(r, folderMode, folderSource, customAccent)
+      savedFolderMode, savedFolderSource, savedCustomAccent = folderMode, folderSource, customAccent
+    end
+    I.EndDisabled(ctx)
+    I.SetItemTooltip(ctx, "Applies to both the track panel and mixer.")
+  end
+
   local function drawAppearance()
     if not appearanceLoaded then
       appearanceLoaded = true
-      local ok, brightness, color, useInterlacing = appearance.read(r.GetLastColorThemeFile())
+      local ok, brightness, color, useInterlacing, editionMeter = appearance.read(r.GetLastColorThemeFile())
       if ok then
         grid, meter, savedGrid, savedMeter = brightness, color, brightness, color
         interlaced, savedInterlaced = useInterlacing, useInterlacing
+        defaultMeter = editionMeter
       else
         appearanceError = brightness
       end
     end
     if appearanceError then
       I.TextWrapped(ctx, appearanceError)
+      drawFolderAppearance()
       return
     end
 
@@ -491,7 +530,7 @@ local function openSettings()
 
     I.SetNextItemWidth(ctx, 175)
     local _, color = I.ColorEdit3(ctx, "Base meter color", meter, I.ColorEditFlags_DisplayHex | I.ColorEditFlags_NoOptions)
-    if I.IsItemClicked(ctx, I.MouseButton_Right) then color = appearance.defaultMeter end
+    if I.IsItemClicked(ctx, I.MouseButton_Right) then color = defaultMeter end
     I.SetItemTooltip(ctx, "Right-click to reset the base meter color.")
 
     local _, useInterlacing = I.Checkbox(ctx, "Interlaced meters", interlaced)
@@ -519,10 +558,11 @@ local function openSettings()
     I.EndDisabled(ctx)
     I.SameLine(ctx)
     if I.Button(ctx, "Restore defaults") then
-      grid, meter, interlaced = appearance.defaultGrid, appearance.defaultMeter, appearance.defaultInterlaced
+      grid, meter, interlaced = appearance.defaultGrid, defaultMeter, appearance.defaultInterlaced
       appearanceNote = nil
     end
     if appearanceNote then I.TextWrapped(ctx, appearanceNote) end
+    drawFolderAppearance()
   end
 
   local function drawTransport()

@@ -1,9 +1,15 @@
 @description Studio Graphite Console
-@version 1.1.1
+@version 1.2.0
 @changelog
-  Include FeedTheCat's upstream MIT license notice for the Gridbox scaling code.
+  Add Amethyst, Cobalt, Ember, Rose Quartz, and Volt colorways alongside the original theme.
+  Update the shared scripts for the colorways and Folder Annex appearance.
 @provides
   [theme] ../Studio Graphite Console.ReaperThemeZip > Studio Graphite Console.ReaperThemeZip
+  [theme] ../Studio Graphite Console - Amethyst.ReaperThemeZip > Studio Graphite Console - Amethyst.ReaperThemeZip
+  [theme] ../Studio Graphite Console - Cobalt.ReaperThemeZip > Studio Graphite Console - Cobalt.ReaperThemeZip
+  [theme] ../Studio Graphite Console - Ember.ReaperThemeZip > Studio Graphite Console - Ember.ReaperThemeZip
+  [theme] ../Studio Graphite Console - Rose Quartz.ReaperThemeZip > Studio Graphite Console - Rose Quartz.ReaperThemeZip
+  [theme] ../Studio Graphite Console - Volt.ReaperThemeZip > Studio Graphite Console - Volt.ReaperThemeZip
   [script main=main] Studio Graphite Console - Open ReaBrowse.lua
   [script main=main] Studio Graphite Console - Open ReaDrumXT.lua
   [script main=main] Studio Graphite Console - Open ReaRoll.lua
@@ -18,10 +24,11 @@
   [script nomain] lib/app_launcher.lua
   [script nomain] lib/theme_bindings.lua
   [script nomain] lib/theme_appearance.lua
+  [script nomain] lib/folder_appearance.lua
   [script nomain] lib/theme_files.lua
   [script nomain] lib/gridbox_placement.lua
 @about
-  Select Studio Graphite Console from Options > Themes after installing.
+  Select Studio Graphite Console or one of its five colorways from Options > Themes after installing.
   ReaImGui 0.10 or later is required for Transport Buttons settings.
   js_ReaScriptAPI supports both Folder Annexes, app window focus, FTC dockers and Gridbox, and Shift-click iQ.
   SWS/S&M Extension is required for the mixer Folder Annex and docked Mixer focus.

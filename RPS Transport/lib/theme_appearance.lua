@@ -167,8 +167,10 @@ end
 
 function M.read(path)
   return pcall(files.read, path, function(get, exists)
-    local grid, interlaced = readSettings(appearanceConfig(get, exists))
-    return grid, meterColor(get("meter_strip_v.png")), interlaced
+    local config = appearanceConfig(get, exists)
+    local grid, interlaced = readSettings(config)
+    local default = readNumber(config, ";sgcDefaultMeterColor") or M.defaultMeter
+    return grid, meterColor(get("meter_strip_v.png")), interlaced, default
   end)
 end
 
