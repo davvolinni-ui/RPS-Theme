@@ -1,8 +1,7 @@
 @description Studio Graphite Console
-@version 1.2.0
+@version 1.2.1
 @changelog
-  Add Amethyst, Cobalt, Ember, Rose Quartz, and Volt colorways alongside the original theme.
-  Update the shared scripts for the colorways and Folder Annex appearance.
+  Fix gridline brightness, meter appearance, and transport binding edits by storing rtconfig.txt uncompressed in all six theme archives.
 @provides
   [theme] ../Studio Graphite Console.ReaperThemeZip > Studio Graphite Console.ReaperThemeZip
   [theme] ../Studio Graphite Console - Amethyst.ReaperThemeZip > Studio Graphite Console - Amethyst.ReaperThemeZip
