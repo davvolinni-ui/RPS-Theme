@@ -142,6 +142,32 @@ local function measureScale(r)
   return mac and point / pixel * uiScale or point
 end
 
+-- Other REAPER instances can have transports with the same localized title.
+-- Check the parent chain too, since floating transports may be owned windows.
+local function localTransport(r, title)
+  local main = r.GetMainHwnd()
+  local _, addresses = r.JS_Window_ListFind(title, true)
+  local found
+  for address in (addresses or ""):gmatch("[^,]+") do
+    local window = r.JS_Window_HandleFromAddress(address)
+    local current = window
+    local owned = window and r.JS_Window_IsChild(main, window)
+    for _ = 1, 50 do
+      if owned or not current then break end
+      current = r.JS_Window_GetParent(current)
+      owned = current == main
+    end
+    if owned and r.JS_Window_FindChildByID(window, 1010) then
+      if found and found ~= window then
+        return nil, "More than one transport was found in this REAPER instance."
+      end
+      found = window
+    end
+  end
+  if not found then return nil, "Show the transport in this REAPER instance to align Gridbox." end
+  return found
+end
+
 function M.apply(r, value, onReapplied)
   local manual = onReapplied ~= nil
   local action, problem = launcher.discover(r, {file = "Gridbox.lua"})
@@ -161,14 +187,12 @@ function M.apply(r, value, onReapplied)
     if manual then return "Stop playback or recording before aligning Gridbox." end
     return
   end
-  if not (r.JS_Window_ListFind and r.JS_Window_FindChildByID and r.get_config_var_string) then
+  if not (r.JS_Window_ListFind and r.JS_Window_IsChild and r.JS_Window_GetParent and r.JS_Window_FindChildByID and r.get_config_var_string) then
     return "Gridbox alignment requires the REAPER and js_ReaScriptAPI transport APIs."
   end
   local title = r.JS_Localize and r.JS_Localize("Transport", "common") or "Transport"
-  local count, windows = r.JS_Window_ListFind(title, true)
-  if count ~= 1 then return "Open a single transport window to align Gridbox." end
-  local transport = r.JS_Window_HandleFromAddress(windows:match("^[^,]+"))
-  if not transport then return "The transport window is unavailable." end
+  local transport, why = localTransport(r, title)
+  if not transport then return why end
   local status = r.JS_Window_FindChildByID(transport, 1010)
   if not status then return "The transport time readout is unavailable." end
   local ok, width, height = r.JS_Window_GetClientSize(transport)

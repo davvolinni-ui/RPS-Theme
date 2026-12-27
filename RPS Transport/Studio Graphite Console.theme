@@ -1,7 +1,7 @@
 @description Studio Graphite Console
-@version 1.2.2
+@version 1.2.3
 @changelog
-  Update all six themes to the 7.9 design with softer measure numbers and time labels on the ruler.
+  Align Gridbox with the transport in the current REAPER instance when multiple instances are open.
 @provides
   [theme] ../Studio Graphite Console.ReaperThemeZip > Studio Graphite Console.ReaperThemeZip
   [theme] ../Studio Graphite Console - Amethyst.ReaperThemeZip > Studio Graphite Console - Amethyst.ReaperThemeZip
