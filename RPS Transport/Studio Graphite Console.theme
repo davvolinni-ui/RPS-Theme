@@ -1,7 +1,7 @@
 @description Studio Graphite Console
-@version 1.2.1
+@version 1.2.2
 @changelog
-  Fix gridline brightness, meter appearance, and transport binding edits by storing rtconfig.txt uncompressed in all six theme archives.
+  Update all six themes to the 7.9 design with softer measure numbers and time labels on the ruler.
 @provides
   [theme] ../Studio Graphite Console.ReaperThemeZip > Studio Graphite Console.ReaperThemeZip
   [theme] ../Studio Graphite Console - Amethyst.ReaperThemeZip > Studio Graphite Console - Amethyst.ReaperThemeZip
